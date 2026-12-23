@@ -62,10 +62,14 @@ export interface LevelDef {
   gems: Vec2[];
 }
 
+export type ControlMode = "tap" | "joystick";
+
 export interface SaveData {
   unlockedLevel: number;
   totalGems: number;
   muted: boolean;
+  controlMode: ControlMode;
+  sensitivity: number;
   levelStats: Record<number, { stars: number; bestTime: number }>;
 }
 
@@ -92,6 +96,8 @@ export interface HudSnapshot {
   sprayAmmo: number;
   anyAlert: boolean;
   muted: boolean;
+  controlMode: ControlMode;
+  sensitivity: number;
   caughtReason: string;
   stars: number;
   toast: string | null;

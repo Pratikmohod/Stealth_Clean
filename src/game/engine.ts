@@ -18,7 +18,7 @@ import {
   createGlowBubbleTexture,
   createWallTopTexture,
 } from "./textures";
-import type { GameMode, GuardBadge, GuardState, HudSnapshot, LevelDef, MessType, SaveData, Vec2 } from "./types";
+import type { ControlMode, GameMode, GuardBadge, GuardState, HudSnapshot, LevelDef, MessType, SaveData, Vec2 } from "./types";
 
 const SAVE_KEY = "stealth_clean_3d_save_v1";
 
@@ -172,15 +172,19 @@ export class StealthCleanEngine {
   private player = {
     x: 1.5,
     y: 14.5,
+    vx: 0,
+    vy: 0,
     angle: -Math.PI / 2,
-    speed: 3.85,
+    speed: 3.9,
     path: [] as Vec2[],
     mopping: false,
     moving: false,
     animTime: 0,
-    radius: 0.3,
+    radius: 0.28,
     trailTimer: 0,
   };
+
+  private joystick = { x: 0, y: 0 };
 
   private time = 0;
   private elapsed = 0;
@@ -279,15 +283,50 @@ export class StealthCleanEngine {
       const raw = localStorage.getItem(SAVE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
+        const mode: ControlMode = parsed.controlMode === "joystick" ? "joystick" : "tap";
+        const sens = Number(parsed.sensitivity);
         return {
           unlockedLevel: Math.max(1, Number(parsed.unlockedLevel) || 1),
           totalGems: Math.max(0, Number(parsed.totalGems) || 0),
           muted: Boolean(parsed.muted),
+          controlMode: mode,
+          sensitivity: Number.isFinite(sens) ? Math.max(0.5, Math.min(1.6, sens)) : 1.0,
           levelStats: parsed.levelStats && typeof parsed.levelStats === "object" ? parsed.levelStats : {},
         };
       }
     } catch {}
-    return { unlockedLevel: 1, totalGems: 0, muted: false, levelStats: {} };
+    return {
+      unlockedLevel: 1,
+      totalGems: 0,
+      muted: false,
+      controlMode: "tap",
+      sensitivity: 1.0,
+      levelStats: {},
+    };
+  }
+
+  public setControlMode(mode: ControlMode) {
+    this.save.controlMode = mode;
+    if (mode === "joystick") {
+      this.player.path = [];
+      this.clearPathArrow();
+    } else {
+      this.joystick.x = 0;
+      this.joystick.y = 0;
+    }
+    this.persistSave();
+    this.pushHud(true);
+  }
+
+  public setSensitivity(value: number) {
+    this.save.sensitivity = Math.max(0.5, Math.min(1.6, Number(value.toFixed(2))));
+    this.persistSave();
+    this.pushHud(true);
+  }
+
+  public setJoystickVector(x: number, y: number) {
+    this.joystick.x = x;
+    this.joystick.y = y;
   }
 
   private persistSave() {
@@ -978,13 +1017,13 @@ export class StealthCleanEngine {
 
   private onPointerDown = (e: PointerEvent) => {
     this.sfx.unlock();
-    if (this.mode !== "playing") return;
+    if (this.mode !== "playing" || this.save.controlMode === "joystick") return;
     this.pointerDown = true;
     this.setTargetFromPointer(e.clientX, e.clientY);
   };
 
   private onPointerMove = (e: PointerEvent) => {
-    if (!this.pointerDown || this.mode !== "playing") return;
+    if (!this.pointerDown || this.mode !== "playing" || this.save.controlMode === "joystick") return;
     this.setTargetFromPointer(e.clientX, e.clientY);
   };
 
@@ -1179,44 +1218,73 @@ export class StealthCleanEngine {
     const p = this.player;
     p.animTime += dt;
 
-    let kx = 0;
-    let ky = 0;
-    if (this.keys["ArrowUp"] || this.keys["KeyW"]) ky -= 1;
-    if (this.keys["ArrowDown"] || this.keys["KeyS"]) ky += 1;
-    if (this.keys["ArrowLeft"] || this.keys["KeyA"]) kx -= 1;
-    if (this.keys["ArrowRight"] || this.keys["KeyD"]) kx += 1;
+    // Combined Keyboard + Virtual Joystick direct input
+    let ix = this.joystick.x;
+    let iy = this.joystick.y;
+    if (this.keys["ArrowUp"] || this.keys["KeyW"]) iy -= 1;
+    if (this.keys["ArrowDown"] || this.keys["KeyS"]) iy += 1;
+    if (this.keys["ArrowLeft"] || this.keys["KeyA"]) ix -= 1;
+    if (this.keys["ArrowRight"] || this.keys["KeyD"]) ix += 1;
 
-    const speed = p.speed * (p.mopping ? 0.78 : 1);
+    const sens = this.save.sensitivity;
+    const speed = p.speed * (p.mopping ? 0.8 : 1) * (0.65 + sens * 0.35);
+    const inputMag = Math.hypot(ix, iy);
+    const smoothing = Math.min(1, dt * (10 + sens * 6));
 
-    if (kx !== 0 || ky !== 0) {
+    if (inputMag > 0.04) {
       if (p.path.length > 0) {
         p.path = [];
         this.clearPathArrow();
       }
-      const len = Math.hypot(kx, ky);
-      const nx = p.x + (kx / len) * speed * dt;
-      const ny = p.y + (ky / len) * speed * dt;
+      const clampedMag = Math.min(1, inputMag);
+      const nxDir = ix / inputMag;
+      const nyDir = iy / inputMag;
+      const targetVx = nxDir * speed * clampedMag;
+      const targetVy = nyDir * speed * clampedMag;
+      p.vx += (targetVx - p.vx) * smoothing;
+      p.vy += (targetVy - p.vy) * smoothing;
+
+      const nx = p.x + p.vx * dt;
+      const ny = p.y + p.vy * dt;
       if (!this.collides(nx, p.y, p.radius)) p.x = nx;
+      else p.vx *= 0.2;
       if (!this.collides(p.x, ny, p.radius)) p.y = ny;
-      p.angle = lerpAngle(p.angle, Math.atan2(ky, kx), dt * 14);
+      else p.vy *= 0.2;
+
+      p.angle = lerpAngle(p.angle, Math.atan2(nyDir, nxDir), dt * (12 + sens * 5));
       p.moving = true;
     } else if (p.path.length > 0) {
+      p.vx *= 0.6;
+      p.vy *= 0.6;
       const target = p.path[0];
       const dx = target.x - p.x;
       const dy = target.y - p.y;
       const dist = Math.hypot(dx, dy);
-      if (dist < 0.1) {
+      if (dist < 0.12) {
         p.path.shift();
         this.rebuildPathArrow();
       } else {
         const step = Math.min(dist, speed * dt);
         p.x += (dx / dist) * step;
         p.y += (dy / dist) * step;
-        p.angle = lerpAngle(p.angle, Math.atan2(dy, dx), dt * 14);
+        p.angle = lerpAngle(p.angle, Math.atan2(dy, dx), dt * (13 + sens * 4));
         p.moving = true;
       }
     } else {
-      p.moving = false;
+      // Silky exponential glide-to-stop
+      p.vx *= Math.max(0, 1 - dt * 14);
+      p.vy *= Math.max(0, 1 - dt * 14);
+      if (Math.hypot(p.vx, p.vy) > 0.08) {
+        const nx = p.x + p.vx * dt;
+        const ny = p.y + p.vy * dt;
+        if (!this.collides(nx, p.y, p.radius)) p.x = nx;
+        if (!this.collides(p.x, ny, p.radius)) p.y = ny;
+        p.moving = true;
+      } else {
+        p.vx = 0;
+        p.vy = 0;
+        p.moving = false;
+      }
     }
 
     // Update 3D mascot rig
@@ -1722,6 +1790,8 @@ export class StealthCleanEngine {
       sprayAmmo: this.sprayAmmo,
       anyAlert: this.guards.some((g) => g.state === "alert"),
       muted: this.sfx.muted,
+      controlMode: this.save.controlMode,
+      sensitivity: this.save.sensitivity,
       caughtReason: this.caughtReason,
       stars: this.stars,
       toast: this.toast,

@@ -1138,3 +1138,193 @@ h2,
   color: #e2e8f0;
   backdrop-filter: blur(6px);
 }
+
+/* ===================================================
+   Virtual Joystick (centered cleanly between gadgets)
+   =================================================== */
+.joystick-base {
+  position: relative;
+  justify-self: center;
+  pointer-events: auto;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(30, 58, 95, 0.56) 0%, rgba(10, 20, 38, 0.82) 100%);
+  border: 2px solid rgba(103, 232, 249, 0.45);
+  box-shadow:
+    inset 0 0 18px rgba(34, 211, 238, 0.18),
+    0 8px 22px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.joystick-base.active {
+  border-color: rgba(103, 232, 249, 0.92);
+  box-shadow:
+    inset 0 0 22px rgba(56, 189, 248, 0.35),
+    0 0 22px rgba(34, 211, 238, 0.4);
+}
+
+.joystick-ring {
+  position: absolute;
+  inset: 14px;
+  border-radius: 999px;
+  border: 1.5px dashed rgba(148, 163, 184, 0.32);
+  pointer-events: none;
+}
+
+.joystick-knob {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 32% 28%, #e0f2fe 0%, #38bdf8 45%, #0284c7 100%);
+  border: 2px solid #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5), 0 0 12px rgba(56, 189, 248, 0.5);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* ===================================================
+   Settings Modal & Controls
+   =================================================== */
+.settings-icon-btn {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  font-size: 17px;
+}
+
+.settings-overlay {
+  z-index: 60;
+}
+
+.settings-card {
+  gap: 16px;
+}
+
+.setting-group {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(7, 13, 24, 0.65);
+  border: 1.5px solid rgba(148, 163, 184, 0.16);
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.setting-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: var(--muted);
+}
+
+.setting-val {
+  font-size: 14px;
+  font-weight: 900;
+  color: #67e8f9;
+  font-variant-numeric: tabular-nums;
+}
+
+.segmented-control {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(15, 25, 46, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.seg-btn {
+  padding: 9px 8px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.seg-btn.active {
+  background: linear-gradient(135deg, #22d3ee 0%, #10b981 100%);
+  color: #041b24;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+}
+
+.sens-slider {
+  width: 100%;
+  height: 8px;
+  border-radius: 99px;
+  appearance: none;
+  -webkit-appearance: none;
+  background: linear-gradient(90deg, #1e3a8a, #22d3ee, #34d399);
+  outline: none;
+  cursor: pointer;
+}
+
+.sens-slider::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 99px;
+  background: #f8fafc;
+  border: 3px solid #06b6d4;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.sens-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 99px;
+  background: #f8fafc;
+  border: 3px solid #06b6d4;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.slider-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.toggle-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(148, 163, 184, 0.3);
+  background: rgba(30, 41, 59, 0.9);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.toggle-pill.on {
+  border-color: rgba(52, 211, 153, 0.65);
+  background: rgba(6, 78, 59, 0.85);
+  color: #a7f3d0;
+}
+
+/* Keep Title top bar cleanly aligned with Settings button */
+.title-top-stats {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-items: center;
+  justify-content: space-between;
+}

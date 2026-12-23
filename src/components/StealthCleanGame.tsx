@@ -6,6 +6,7 @@ import { StealthCleanEngine } from "@/game/engine";
 import { LEVELS } from "@/game/levels";
 import type { HudSnapshot } from "@/game/types";
 import { MascotBadge } from "./MascotBadge";
+import { VirtualJoystick } from "./VirtualJoystick";
 
 function formatTime(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
@@ -29,6 +30,8 @@ const INITIAL_HUD: HudSnapshot = {
   sprayAmmo: LEVELS[0].sprayStart,
   anyAlert: false,
   muted: false,
+  controlMode: "tap",
+  sensitivity: 1.0,
   caughtReason: "",
   stars: 0,
   toast: null,
@@ -43,6 +46,7 @@ export function StealthCleanGame() {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<StealthCleanEngine | null>(null);
   const [mounted, setMounted] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
 
   useEffect(() => {
@@ -214,13 +218,20 @@ export function StealthCleanGame() {
               <span className="gadget-badge">{hud.soapAmmo}</span>
             </button>
 
-            <motion.div
-              className={`objective-chip ${hud.exitUnlocked ? "ready" : ""}`}
-              animate={hud.exitUnlocked ? { scale: [1, 1.06, 1] } : { scale: 1 }}
-              transition={hud.exitUnlocked ? { duration: 1.1, repeat: Infinity } : undefined}
-            >
-              {hud.exitUnlocked ? "EXIT OPEN!" : "TAP TO SNEAK"}
-            </motion.div>
+            {hud.controlMode === "joystick" && hud.mode === "playing" ? (
+              <VirtualJoystick
+                size={88}
+                onChange={(x, y) => engineRef.current?.setJoystickVector(x, y)}
+              />
+            ) : (
+              <motion.div
+                className={`objective-chip ${hud.exitUnlocked ? "ready" : ""}`}
+                animate={hud.exitUnlocked ? { scale: [1, 1.06, 1] } : { scale: 1 }}
+                transition={hud.exitUnlocked ? { duration: 1.1, repeat: Infinity } : undefined}
+              >
+                {hud.exitUnlocked ? "EXIT OPEN!" : "TAP TO SNEAK"}
+              </motion.div>
+            )}
 
             <button
               className="gadget-btn lure"
@@ -275,6 +286,16 @@ export function StealthCleanGame() {
                   <strong>{hud.totalGemsSaved}</strong>
                 </div>
               </div>
+
+              <button
+                className="icon-btn settings-icon-btn"
+                type="button"
+                aria-label="Settings"
+                title="Settings"
+                onClick={() => setSettingsOpen(true)}
+              >
+                ⚙️
+              </button>
             </motion.div>
 
             {/* Center Mascot Hero Stage + Bold Logo */}
@@ -400,6 +421,13 @@ export function StealthCleanGame() {
                 onClick={() => engineRef.current?.resume()}
               >
                 ▶ RESUME
+              </button>
+              <button
+                className="secondary-btn"
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+              >
+                ⚙️ SETTINGS
               </button>
               <button
                 className="secondary-btn"
@@ -541,6 +569,100 @@ export function StealthCleanGame() {
           </section>
         )}
       </div>
+
+      {/* Settings Modal (accessible from Title & Pause) */}
+      {settingsOpen && (
+        <section
+          className="overlay settings-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Settings"
+          onClick={() => setSettingsOpen(false)}
+        >
+          <motion.div
+            className="overlay-card settings-card"
+            initial={{ scale: 0.9, y: 14 }}
+            animate={{ scale: 1, y: 0 }}
+            transition={{ type: "spring", stiffness: 380, damping: 24 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="card-header">
+              <h2 className="card-title">⚙️ SETTINGS</h2>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Close settings"
+                onClick={() => setSettingsOpen(false)}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="setting-group">
+              <span className="setting-label">CONTROL MODE</span>
+              <div className="segmented-control">
+                <button
+                  type="button"
+                  className={`seg-btn ${hud.controlMode === "tap" ? "active" : ""}`}
+                  onClick={() => engineRef.current?.setControlMode("tap")}
+                >
+                  👆 Tap / Drag
+                </button>
+                <button
+                  type="button"
+                  className={`seg-btn ${hud.controlMode === "joystick" ? "active" : ""}`}
+                  onClick={() => engineRef.current?.setControlMode("joystick")}
+                >
+                  🕹️ Joystick
+                </button>
+              </div>
+            </div>
+
+            <div className="setting-group">
+              <div className="setting-row">
+                <span className="setting-label">SENSITIVITY</span>
+                <strong className="setting-val">{hud.sensitivity.toFixed(1)}×</strong>
+              </div>
+              <input
+                type="range"
+                min={0.5}
+                max={1.6}
+                step={0.1}
+                value={hud.sensitivity}
+                onChange={(e) => engineRef.current?.setSensitivity(parseFloat(e.target.value))}
+                className="sens-slider"
+                aria-label="Movement sensitivity"
+              />
+              <div className="slider-ticks">
+                <span>Slow</span>
+                <span>Normal</span>
+                <span>Fast</span>
+              </div>
+            </div>
+
+            <div className="setting-group">
+              <div className="setting-row">
+                <span className="setting-label">SOUND EFFECTS</span>
+                <button
+                  type="button"
+                  className={`toggle-pill ${!hud.muted ? "on" : ""}`}
+                  onClick={() => engineRef.current?.toggleMute()}
+                >
+                  {!hud.muted ? "🔊 ON" : "🔇 OFF"}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="primary-btn"
+              onClick={() => setSettingsOpen(false)}
+            >
+              DONE
+            </button>
+          </motion.div>
+        </section>
+      )}
     </main>
   );
 }
