@@ -228,9 +228,9 @@ export function StealthCleanGame() {
               disabled={hud.sprayAmmo <= 0 || hud.mode !== "playing"}
               onClick={() => engineRef.current?.deployLureSpray()}
             >
-              <span className="gadget-emoji">💨</span>
+              <span className="gadget-emoji">❄️</span>
               <span className="gadget-text">
-                <span className="gadget-name">LURE</span>
+                <span className="gadget-name">SLOW</span>
                 <span className="gadget-key">KEY E</span>
               </span>
               <span className="gadget-badge">{hud.sprayAmmo}</span>

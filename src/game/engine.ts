@@ -59,6 +59,7 @@ interface GuardEntity {
   path: Vec2[];
   state: GuardState;
   timer: number;
+  slowTimer: number;
   suspicionTarget: Vec2 | null;
   rig: GuardRig;
   coneMesh: THREE.Mesh;
@@ -554,6 +555,7 @@ export class StealthCleanEngine {
         path: [],
         state: "patrol",
         timer: 0,
+        slowTimer: 0,
         suspicionTarget: null,
         rig,
         coneMesh,
@@ -884,12 +886,12 @@ export class StealthCleanEngine {
     this.sprayAmmo--;
     const wp = this.gridToWorld(this.player.x, this.player.y);
 
-    // Double concentric orange expanding noise rings (just like ref image 1!)
+    // Double concentric icy cyan expanding Freeze Foam rings
     for (let k = 0; k < 2; k++) {
       const ring = new THREE.Mesh(
         new THREE.RingGeometry(0.86, 1.0, 40),
         new THREE.MeshBasicMaterial({
-          color: k === 0 ? 0xf59e0b : 0xf97316,
+          color: k === 0 ? 0x38bdf8 : 0xa5f3fc,
           side: THREE.DoubleSide,
           transparent: true,
           opacity: 0.95,
@@ -899,22 +901,22 @@ export class StealthCleanEngine {
       ring.rotation.x = -Math.PI / 2;
       ring.position.set(wp.x, 0.12 + k * 0.02, wp.y);
       this.worldGroup.add(ring);
-      this.noiseRings.push({ mesh: ring, life: 0.95 - k * 0.12, maxLife: 0.95, maxR: 5.8 - k * 1.4 });
+      this.noiseRings.push({ mesh: ring, life: 0.95 - k * 0.12, maxLife: 0.95, maxR: 7.2 - k * 1.6 });
     }
 
     this.sfx.spray();
-    let lured = 0;
+    let slowed = 0;
     for (const g of this.guards) {
       if (g.state === "stunned") continue;
-      if (Math.hypot(g.x - this.player.x, g.y - this.player.y) <= 6.2) {
-        g.state = "suspicious";
-        g.timer = 3.8;
-        g.suspicionTarget = { x: this.player.x, y: this.player.y };
-        g.path = findPath(this.grid, g.x, g.y, this.player.x, this.player.y);
-        lured++;
+      if (Math.hypot(g.x - this.player.x, g.y - this.player.y) <= 7.5) {
+        g.slowTimer = 5.0;
+        const gwp = this.gridToWorld(g.x, g.y);
+        this.emitBubble(gwp.x, gwp.y, 0.6, 0.44);
+        this.emitBubble(gwp.x, gwp.y, 0.6, 0.36);
+        slowed++;
       }
     }
-    this.showToast(lured > 0 ? "Guard distracted!" : "Spray echoed nearby", 1.4);
+    this.showToast(slowed > 0 ? `Freeze Foam! ${slowed} guard${slowed > 1 ? "s" : ""} slowed!` : "Freeze Foam released!", 1.7);
     this.pushHud(true);
   }
 
@@ -1508,6 +1510,9 @@ export class StealthCleanEngine {
         }
       }
 
+      if (g.slowTimer > 0) g.slowTimer = Math.max(0, g.slowTimer - dt);
+      const slowMult = g.slowTimer > 0 ? 0.38 : 1.0;
+
       if (g.path.length > 0) {
         const next = g.path[0];
         const ndx = next.x - g.x;
@@ -1516,14 +1521,14 @@ export class StealthCleanEngine {
         if (ndist < 0.14) {
           g.path.shift();
         } else {
-          const step = Math.min(ndist, moveSpeed * dt);
+          const step = Math.min(ndist, moveSpeed * slowMult * dt);
           g.x += (ndx / ndist) * step;
           g.y += (ndy / ndist) * step;
-          const sweep = g.state === "patrol" ? Math.sin(this.time * 2.2 + g.id * 1.7) * 0.28 : 0;
-          g.angle = lerpAngle(g.angle, Math.atan2(ndy, ndx) + sweep, dt * (g.state === "alert" ? 13 : 8));
+          const sweep = g.state === "patrol" ? Math.sin(this.time * 2.2 * slowMult + g.id * 1.7) * 0.28 : 0;
+          g.angle = lerpAngle(g.angle, Math.atan2(ndy, ndx) + sweep, dt * (g.state === "alert" ? 13 : 8) * slowMult);
         }
       } else if (g.state === "suspicious") {
-        g.angle += Math.sin(this.time * 5.2) * dt * 2.5;
+        g.angle += Math.sin(this.time * 5.2 * slowMult) * dt * 2.5 * slowMult;
       }
 
       const wp = this.gridToWorld(g.x, g.y);
@@ -1537,7 +1542,11 @@ export class StealthCleanEngine {
 
       // Update cone color & geometry (additive bright beam cutting through darker floor)
       const coneMat = g.coneMesh.material as THREE.MeshBasicMaterial;
-      if (g.state === "alert") {
+      if (g.slowTimer > 0) {
+        coneMat.color.setHex(0x7dd3fc);
+        coneMat.opacity = g.state === "alert" ? 0.44 : 0.3;
+        g.rig.uniformMat.color.setHex(0x0284c7);
+      } else if (g.state === "alert") {
         coneMat.color.setHex(0xf43f5e);
         coneMat.opacity = 0.52;
         g.rig.uniformMat.color.setHex(0xbe123c);
@@ -1674,7 +1683,7 @@ export class StealthCleanEngine {
     const h = this.container.clientHeight || 640;
     const badges: GuardBadge[] = [];
     for (const g of this.guards) {
-      if (g.state === "patrol") continue;
+      if (g.state === "patrol" && g.slowTimer <= 0) continue;
       const wp = this.gridToWorld(g.x, g.y);
       const v = new THREE.Vector3(wp.x, 1.45, wp.y).project(this.camera);
       badges.push({
@@ -1682,7 +1691,14 @@ export class StealthCleanEngine {
         x: (v.x * 0.5 + 0.5) * w,
         y: (-v.y * 0.5 + 0.5) * h,
         state: g.state,
-        label: g.state === "alert" ? "!" : g.state === "suspicious" ? "?" : "✦",
+        label:
+          g.state === "stunned"
+            ? "✦"
+            : g.slowTimer > 0
+            ? "❄️"
+            : g.state === "alert"
+            ? "!"
+            : "?",
       });
     }
     return badges;
