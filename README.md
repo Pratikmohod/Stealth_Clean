@@ -1,24 +1,26 @@
-# Stealth Clean: Undercover Janitor
+# Stealth Clean: Undercover Janitor (Next.js + Three.js + Motion)
 
-A zero-backend, top-down 2D stealth-cleaning arcade game built with **HTML5 Canvas**, **CSS3**, and **Vanilla JavaScript**. Designed for a mobile-portrait (`9:16`) layout with desktop keyboard support.
+A zero-backend, top-down 3D stealth-cleaning arcade game built with **Next.js (App Router)**, **Three.js**, and **Motion** (`motion/react`). Features a custom 3D **blue Cleaner Mascot** with LED pixel visor expressions, white cap, spinning silver 4-point Clean Star, and sweeping mop.
 
-## Features
-- **Tap-to-Move & Drag-to-Steer** using grid-based **A\*** pathfinding with a yellow dotted preview path
-- **Keyboard Controls:** `WASD` / Arrow keys to move, `Space` for **Soap Slick**, `E` for **Lure Spray**, `P` / `Esc` to pause
-- **Stealth AI:** Patrol, Suspicious (`?`), Alert (`!`), and Stunned guard states with wall-clipped raycasted vision cones
-- **Auto-Cleaning:** Spills, muddy footprints, trash, and graffiti with progress rings, suds, and sparkles
-- **Hazards & Gadgets:** Sweeping security cameras, laser tripwires with floor switches, Soap Slick traps, and Lure Spray noise rings
-- **5 Playable Levels** (all currently unlocked in Select Level)
-- **Procedural Web Audio SFX** with mute toggle (no external audio files)
-- **Zero Backend:** Progress, stars, best times, and Soap Gems persist in `localStorage`
+## Tech Stack
+- **Next.js 15** (App Router, TypeScript, static export enabled)
+- **Three.js** — Top-down angled 3D scene, real-time soft shadows, procedural industrial concrete/hex floors & hazard-striped wooden crates, raycasted vision cones, glowing cyan bubble trails, curved yellow-to-orange path preview arrows, expanding orange noise rings, and diamond Soap Gems
+- **Motion (`motion/react`)** — Spring-animated HUD, comic `?` / `!` guard badges projected from 3D world space, animated mascot hero card, toast pills, and modal transitions
+- **Zero Backend** — All progress, stars, best times, and Soap Gems persist in `localStorage`
 
-## How to Run
-Open `index.html` directly in any modern browser—no build step, server, or backend required.
+## Controls
+- **Tap / Drag** on the floor to sneak along a curved A\* preview arrow
+- **Keyboard:** `WASD` / Arrow keys to move, `Space` to drop **Soap Slick**, `E` to trigger **Lure Spray**, `P` / `Esc` to pause
+- **All 5 levels** are currently unlocked in **Select Level**
 
-## Project Structure
-- `index.html` — Game shell, HUD, and UI overlays
-- `style.css` — Mobile-portrait responsive styles and theme
-- `game.js` — Core 60 FPS loop, AI, simulation, renderer, and `localStorage` persistence
-- `levels.js` — 5 handcrafted level layouts and hazard placements
-- `pathfinding.js` — Grid A\* pathfinder and 2D line-of-sight raycasting
-- `audio.js` — Web Audio procedural sound effects engine
+## Run Locally
+```bash
+npm install
+npm run dev
+```
+
+## Production Static Build
+```bash
+npm run build
+```
+Outputs a static bundle in `out/` ready for GitHub Pages, Vercel, or Netlify.

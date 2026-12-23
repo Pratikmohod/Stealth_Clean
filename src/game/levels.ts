@@ -1,5 +1,6 @@
-// 5 handcrafted stealth-cleaning levels (0 = floor, 1 = wall, 2 = crate/furniture/obstacle)
-window.LEVELS = [
+import type { LevelDef } from "./types";
+
+export const LEVELS: LevelDef[] = [
   {
     id: 1,
     name: "The Night Shift Begins",
@@ -29,9 +30,9 @@ window.LEVELS = [
     exit: { x: 10.5, y: 1.5 },
     guards: [
       {
-        speed: 1.75,
-        visionDist: 4.3,
-        fovDeg: 62,
+        speed: 2.15,
+        visionDist: 6.4,
+        fovDeg: 74,
         leavesFootprints: false,
         waypoints: [
           { x: 1.5, y: 4.5 },
@@ -89,9 +90,9 @@ window.LEVELS = [
     exit: { x: 12.5, y: 1.5 },
     guards: [
       {
-        speed: 2.0,
-        visionDist: 4.6,
-        fovDeg: 64,
+        speed: 2.35,
+        visionDist: 6.8,
+        fovDeg: 76,
         leavesFootprints: true,
         waypoints: [
           { x: 1.5, y: 4.5 },
@@ -101,9 +102,9 @@ window.LEVELS = [
         ],
       },
       {
-        speed: 1.85,
-        visionDist: 4.2,
-        fovDeg: 60,
+        speed: 2.2,
+        visionDist: 6.4,
+        fovDeg: 72,
         leavesFootprints: true,
         waypoints: [
           { x: 12.5, y: 10.5 },
@@ -166,9 +167,9 @@ window.LEVELS = [
     exit: { x: 6.5, y: 1.5 },
     guards: [
       {
-        speed: 2.05,
-        visionDist: 4.6,
-        fovDeg: 62,
+        speed: 2.4,
+        visionDist: 6.8,
+        fovDeg: 74,
         leavesFootprints: false,
         waypoints: [
           { x: 1.5, y: 6.5 },
@@ -178,9 +179,9 @@ window.LEVELS = [
         ],
       },
       {
-        speed: 2.1,
-        visionDist: 4.4,
-        fovDeg: 60,
+        speed: 2.45,
+        visionDist: 6.6,
+        fovDeg: 72,
         leavesFootprints: false,
         waypoints: [
           { x: 1.5, y: 4.5 },
@@ -255,9 +256,9 @@ window.LEVELS = [
     exit: { x: 14.5, y: 1.5 },
     guards: [
       {
-        speed: 2.15,
-        visionDist: 4.8,
-        fovDeg: 62,
+        speed: 2.5,
+        visionDist: 7.0,
+        fovDeg: 76,
         leavesFootprints: true,
         waypoints: [
           { x: 1.5, y: 12.5 },
@@ -267,9 +268,9 @@ window.LEVELS = [
         ],
       },
       {
-        speed: 2.1,
-        visionDist: 4.7,
-        fovDeg: 62,
+        speed: 2.45,
+        visionDist: 6.9,
+        fovDeg: 74,
         leavesFootprints: false,
         waypoints: [
           { x: 1.5, y: 9.5 },
@@ -277,9 +278,9 @@ window.LEVELS = [
         ],
       },
       {
-        speed: 2.2,
-        visionDist: 4.7,
-        fovDeg: 62,
+        speed: 2.55,
+        visionDist: 7.0,
+        fovDeg: 74,
         leavesFootprints: true,
         waypoints: [
           { x: 1.5, y: 4.5 },
@@ -367,9 +368,9 @@ window.LEVELS = [
     exit: { x: 7.5, y: 1.5 },
     guards: [
       {
-        speed: 2.25,
-        visionDist: 4.9,
-        fovDeg: 64,
+        speed: 2.6,
+        visionDist: 7.2,
+        fovDeg: 76,
         leavesFootprints: true,
         waypoints: [
           { x: 1.5, y: 14.5 },
@@ -379,9 +380,9 @@ window.LEVELS = [
         ],
       },
       {
-        speed: 2.2,
-        visionDist: 4.8,
-        fovDeg: 64,
+        speed: 2.55,
+        visionDist: 7.0,
+        fovDeg: 76,
         leavesFootprints: false,
         waypoints: [
           { x: 1.5, y: 8.5 },
@@ -391,9 +392,9 @@ window.LEVELS = [
         ],
       },
       {
-        speed: 2.3,
-        visionDist: 5.0,
-        fovDeg: 68,
+        speed: 2.65,
+        visionDist: 7.4,
+        fovDeg: 78,
         leavesFootprints: true,
         waypoints: [
           { x: 1.5, y: 1.5 },
