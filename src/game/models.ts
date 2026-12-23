@@ -277,6 +277,7 @@ export interface GuardRig {
   root: THREE.Group;
   body: THREE.Group;
   reticle: THREE.Group;
+  senseRing: THREE.Mesh;
   uniformMat: THREE.MeshStandardMaterial;
   flashlightBeam: THREE.Mesh;
 }
@@ -418,7 +419,7 @@ export function createGuardModel(): GuardRig {
   senseRing.position.y = 0.032;
   root.add(senseRing);
 
-  return { root, body, reticle, uniformMat, flashlightBeam };
+  return { root, body, reticle, senseRing, uniformMat, flashlightBeam };
 }
 
 export function createDiamondGem(): THREE.Group {

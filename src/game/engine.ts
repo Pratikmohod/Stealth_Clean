@@ -74,6 +74,7 @@ interface CameraEntity {
   range: number;
   fovRad: number;
   phase: number;
+  alertCooldown: number;
   mesh: THREE.Group;
   coneMesh: THREE.Mesh;
 }
@@ -144,6 +145,7 @@ export class StealthCleanEngine {
   private sfx = new SoundFX();
 
   private mascot!: MascotRig;
+  private mascotGlow!: THREE.PointLight;
   private pathArrowGroup = new THREE.Group();
   private exitGroup = new THREE.Group();
   private exitRingMat!: THREE.MeshBasicMaterial;
@@ -219,19 +221,19 @@ export class StealthCleanEngine {
     this.renderer.toneMappingExposure = 1.08;
     container.appendChild(this.renderer.domElement);
 
-    // Scene (brighter cool-slate backdrop so concrete walls & crates pop cleanly!)
+    // Scene (deeper night-slate mood so guard flashlights & glowing tasks pop dramatically!)
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x162133);
+    this.scene.background = new THREE.Color(0x0b1220);
     this.scene.add(this.worldGroup);
 
     // Camera (top-down angled slightly for crisp 3D depth like Hunter Assassin)
     this.camera = new THREE.PerspectiveCamera(42, 9 / 16, 0.5, 100);
 
-    // Lighting: bright hemisphere + crisp warm key sun + cool rim light
-    const hemi = new THREE.HemisphereLight(0xffffff, 0x475569, 1.32);
+    // Stealth Lighting: darker moody ambient outside flashlight cones, crisp shadows
+    const hemi = new THREE.HemisphereLight(0x9fb4cc, 0x162033, 0.62);
     this.scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xfffbeb, 1.65);
+    const sun = new THREE.DirectionalLight(0xe2ecff, 0.64);
     sun.position.set(11, 26, 9);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
@@ -245,14 +247,17 @@ export class StealthCleanEngine {
     sun.shadow.bias = -0.0008;
     this.scene.add(sun);
 
-    const rim = new THREE.DirectionalLight(0x38bdf8, 0.45);
+    const rim = new THREE.DirectionalLight(0x38bdf8, 0.24);
     rim.position.set(-10, 12, -10);
     this.scene.add(rim);
 
     this.scene.add(this.pathArrowGroup);
 
-    // Build mascot
+    // Build mascot with a close-range glow light scaled equally to map light range
     this.mascot = createCleanerMascot();
+    this.mascotGlow = new THREE.PointLight(0xbae6fd, 3.0, 5.2, 1.25);
+    this.mascotGlow.position.set(0, 1.4, 0.2);
+    this.mascot.root.add(this.mascotGlow);
     this.scene.add(this.mascot.root);
 
     // Init particle pool (glowing cyan soap bubbles + 4-point sparkles)
@@ -497,11 +502,25 @@ export class StealthCleanEngine {
       this.gems.push({ x: g.x, y: g.y, collected: false, group });
     }
 
+    // Compute fair light range proportional to map size (equal for guard AND cleaner!)
+    const mapDiag = Math.hypot(this.cols, this.rows);
+    const balancedLightRange = Math.max(4.4, Math.min(6.4, mapDiag * 0.255));
+    this.mascotGlow.distance = balancedLightRange;
+
     // Guards with raycasted vision cones
+    // Visible awareness ring shrinks as level rises, then stays constant at 0.5x (Level 4+)
+    const awarenessRingScale = Math.max(0.5, 1.0 - (def.id - 1) * 0.18);
     def.guards.forEach((gDef, i) => {
       const start = gDef.waypoints[0];
       const next = gDef.waypoints[1] || start;
       const rig = createGuardModel();
+      rig.senseRing.scale.setScalar(awarenessRingScale);
+      // Real flashlight spotlight matching the map-balanced light range
+      const torch = new THREE.SpotLight(0xfff7d6, 11.5, balancedLightRange + 1.0, (gDef.fovDeg * Math.PI) / 360 * 1.15, 0.35, 1.15);
+      torch.position.set(0, 0.72, 0.35);
+      torch.target.position.set(0, 0.0, balancedLightRange);
+      rig.body.add(torch);
+      rig.body.add(torch.target);
       const wp = this.gridToWorld(start.x, start.y);
       rig.root.position.set(wp.x, 0, wp.y);
       this.worldGroup.add(rig.root);
@@ -509,11 +528,12 @@ export class StealthCleanEngine {
       const coneMesh = new THREE.Mesh(
         new THREE.BufferGeometry(),
         new THREE.MeshBasicMaterial({
-          color: 0xfde047,
+          color: 0xfef3c7,
           transparent: true,
-          opacity: 0.25,
+          opacity: 0.36,
           side: THREE.DoubleSide,
           depthWrite: false,
+          blending: THREE.AdditiveBlending,
         })
       );
       coneMesh.position.y = 0.045;
@@ -525,7 +545,7 @@ export class StealthCleanEngine {
         y: start.y,
         angle: Math.atan2(next.y - start.y, next.x - start.x),
         speed: gDef.speed,
-        visionDist: gDef.visionDist,
+        visionDist: balancedLightRange,
         fovRad: (gDef.fovDeg * Math.PI) / 180,
         leavesFootprints: Boolean(gDef.leavesFootprints),
         footprintTimer: 2.2,
@@ -567,9 +587,10 @@ export class StealthCleanEngine {
         angle: cDef.baseAngle,
         sweepRad: (cDef.sweepDeg * Math.PI) / 180,
         speed: cDef.speed,
-        range: cDef.range,
+        range: balancedLightRange * 0.9,
         fovRad: (cDef.fovDeg * Math.PI) / 180,
         phase: Math.random() * Math.PI * 2,
+        alertCooldown: 0,
         mesh,
         coneMesh,
       });
@@ -1514,19 +1535,19 @@ export class StealthCleanEngine {
       g.rig.reticle.scale.setScalar(pulse);
       g.rig.reticle.rotation.y += dt * (g.state === "alert" ? 3.5 : 1.0);
 
-      // Update cone color & geometry
+      // Update cone color & geometry (additive bright beam cutting through darker floor)
       const coneMat = g.coneMesh.material as THREE.MeshBasicMaterial;
       if (g.state === "alert") {
         coneMat.color.setHex(0xf43f5e);
-        coneMat.opacity = 0.42;
+        coneMat.opacity = 0.52;
         g.rig.uniformMat.color.setHex(0xbe123c);
       } else if (g.state === "suspicious") {
         coneMat.color.setHex(0xfbbf24);
-        coneMat.opacity = 0.36;
+        coneMat.opacity = 0.44;
         g.rig.uniformMat.color.setHex(0x334155);
       } else {
-        coneMat.color.setHex(0xfef08a);
-        coneMat.opacity = 0.3;
+        coneMat.color.setHex(0xfff3c4);
+        coneMat.opacity = 0.34;
         g.rig.uniformMat.color.setHex(0x1e293b);
       }
       this.updateConeGeometry(g.coneMesh, g.x, g.y, g.angle, g.fovRad, g.visionDist);
@@ -1540,17 +1561,66 @@ export class StealthCleanEngine {
 
   private updateCameras(dt: number) {
     for (const c of this.cameras) {
+      if (c.alertCooldown > 0) c.alertCooldown -= dt;
       c.phase += dt * c.speed;
       c.angle = c.baseAngle + Math.sin(c.phase) * (c.sweepRad * 0.5);
       this.updateConeGeometry(c.coneMesh, c.x, c.y, c.angle, c.fovRad, c.range);
 
+      const coneMat = c.coneMesh.material as THREE.MeshBasicMaterial;
       const dx = this.player.x - c.x;
       const dy = this.player.y - c.y;
       const d = Math.hypot(dx, dy);
       const ad = Math.abs(normalizeAngle(Math.atan2(dy, dx) - c.angle));
-      if (d <= c.range && ad <= c.fovRad * 0.48 && hasLineOfSight(this.grid, c.x, c.y, this.player.x, this.player.y)) {
-        this.triggerCaught("Spotted by a security camera!");
-        return;
+      const spotted =
+        d <= c.range &&
+        ad <= c.fovRad * 0.48 &&
+        hasLineOfSight(this.grid, c.x, c.y, this.player.x, this.player.y);
+
+      coneMat.opacity = spotted || c.alertCooldown > 1.2 ? 0.5 : 0.24;
+
+      if (spotted && c.alertCooldown <= 0) {
+        c.alertCooldown = 2.2;
+        this.sfx.alert();
+
+        // Emit red/orange alarm ping ring at the spotted location
+        const wp = this.gridToWorld(this.player.x, this.player.y);
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.84, 1.0, 36),
+          new THREE.MeshBasicMaterial({
+            color: 0xf43f5e,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.95,
+            toneMapped: false,
+          })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(wp.x, 0.14, wp.y);
+        this.worldGroup.add(ring);
+        this.noiseRings.push({ mesh: ring, life: 0.85, maxLife: 0.85, maxR: 5.2 });
+
+        // Alert the closest non-stunned guard toward the mascot's position
+        let closestGuard: GuardEntity | null = null;
+        let closestDist = Infinity;
+        for (const g of this.guards) {
+          if (g.state === "stunned") continue;
+          const gd = Math.hypot(g.x - this.player.x, g.y - this.player.y);
+          if (gd < closestDist) {
+            closestDist = gd;
+            closestGuard = g;
+          }
+        }
+
+        if (closestGuard) {
+          closestGuard.state = "alert";
+          closestGuard.timer = 4.5;
+          closestGuard.suspicionTarget = { x: this.player.x, y: this.player.y };
+          closestGuard.path = findPath(this.grid, closestGuard.x, closestGuard.y, this.player.x, this.player.y);
+          closestGuard.angle = Math.atan2(this.player.y - closestGuard.y, this.player.x - closestGuard.x);
+          this.showToast("Camera spotted you! Guard alerted!", 1.9);
+        } else {
+          this.showToast("Camera spotted you! (Guards stunned)", 1.7);
+        }
       }
     }
   }

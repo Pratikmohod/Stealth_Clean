@@ -42,10 +42,15 @@ const INITIAL_HUD: HudSnapshot = {
 export function StealthCleanGame() {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<StealthCleanEngine | null>(null);
+  const [mounted, setMounted] = useState(false);
   const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
 
   useEffect(() => {
-    if (!mountRef.current) return;
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!mounted || !mountRef.current) return;
     const engine = new StealthCleanEngine(mountRef.current, (snapshot) => {
       setHud(snapshot);
     });
@@ -54,7 +59,11 @@ export function StealthCleanGame() {
       engine.dispose();
       engineRef.current = null;
     };
-  }, []);
+  }, [mounted]);
+
+  if (!mounted) {
+    return <main className="app-root" />;
+  }
 
   const isPlayingOrOverlay =
     hud.mode === "playing" || hud.mode === "paused" || hud.mode === "caught" || hud.mode === "win";
@@ -229,53 +238,87 @@ export function StealthCleanGame() {
           </footer>
         )}
 
-        {/* Title Screen Overlay */}
+        {/* Title Screen Overlay — Full-Frame Mobile Game Hero Landing */}
         {hud.mode === "title" && (
-          <section className="overlay">
-            <motion.div
-              className="overlay-card"
-              initial={{ scale: 0.92, y: 18 }}
-              animate={{ scale: 1, y: 0 }}
-              transition={{ type: "spring", stiffness: 360, damping: 24 }}
-            >
-              <div className="badge">3D STEALTH CLEANER</div>
-              <MascotBadge size={112} />
-              <h1 className="game-title">
-                STEALTH
-                <br />
-                <span>CLEAN</span>
-              </h1>
-              <p className="subtitle">Undercover Janitor</p>
+          <section className="title-overlay">
+            {/* Ambient floating soap bubbles */}
+            <div className="title-bubbles" aria-hidden="true">
+              <span className="tb tb-1" />
+              <span className="tb tb-2" />
+              <span className="tb tb-3" />
+              <span className="tb tb-4" />
+              <span className="tb tb-5" />
+              <span className="tb tb-6" />
+            </div>
 
-              <div className="stats-box">
-                <div className="stat-tile">
+            {/* Top Floating Stats Bar */}
+            <motion.div
+              className="title-top-stats"
+              initial={{ y: -24, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ type: "spring", stiffness: 320, damping: 24 }}
+            >
+              <div className="title-stat-pill">
+                <span className="title-stat-icon">🏆</span>
+                <div className="title-stat-text">
                   <span className="stat-label">SHIFTS</span>
                   <strong>
                     {hud.completedCount} / {LEVELS.length}
                   </strong>
                 </div>
-                <div className="stat-tile">
-                  <span className="stat-label">SOAP</span>
-                  <strong>🧼 {hud.totalGemsSaved}</strong>
-                </div>
               </div>
 
+              <div className="title-stat-pill soap-pill">
+                <span className="title-stat-icon">🧼</span>
+                <div className="title-stat-text">
+                  <span className="stat-label">SOAP</span>
+                  <strong>{hud.totalGemsSaved}</strong>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Center Mascot Hero Stage + Bold Logo */}
+            <motion.div
+              className="title-hero"
+              initial={{ scale: 0.9, y: 18, opacity: 0 }}
+              animate={{ scale: 1, y: 0, opacity: 1 }}
+              transition={{ type: "spring", stiffness: 300, damping: 22 }}
+            >
+              <div className="hero-tag">3D STEALTH CLEANER</div>
+
+              <MascotBadge size={178} variant="hero" />
+
+              <div className="hero-logo">
+                <h1 className="hero-title-top">STEALTH</h1>
+                <h1 className="hero-title-bottom">CLEAN</h1>
+              </div>
+
+              <div className="hero-ribbon">UNDERCOVER JANITOR</div>
+            </motion.div>
+
+            {/* Bottom Thumb-Friendly CTA Dock */}
+            <motion.div
+              className="title-actions"
+              initial={{ y: 28, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ delay: 0.08, type: "spring", stiffness: 320, damping: 24 }}
+            >
               <button
-                className="primary-btn"
+                className="primary-btn hero-play-btn"
                 type="button"
                 onClick={() => engineRef.current?.startLevel(0)}
               >
                 ▶ PLAY NIGHT SHIFT
               </button>
               <button
-                className="secondary-btn"
+                className="secondary-btn hero-levels-btn"
                 type="button"
                 onClick={() => engineRef.current?.openLevelSelect()}
               >
                 SELECT LEVEL
               </button>
 
-              <div className="mini-legend">
+              <div className="hero-features">
                 <span>🧹 Auto-Clean</span>
                 <span>🔦 Dodge Cones</span>
                 <span>🚪 Reach Exit</span>

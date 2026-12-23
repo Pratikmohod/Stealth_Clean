@@ -41,6 +41,18 @@ export const LEVELS: LevelDef[] = [
           { x: 1.5, y: 6.5 },
         ],
       },
+      {
+        speed: 2.05,
+        visionDist: 6.0,
+        fovDeg: 72,
+        leavesFootprints: false,
+        waypoints: [
+          { x: 10.5, y: 10.5 },
+          { x: 1.5, y: 10.5 },
+          { x: 1.5, y: 12.5 },
+          { x: 10.5, y: 12.5 },
+        ],
+      },
     ],
     cameras: [],
     lasers: [],
@@ -261,20 +273,10 @@ export const LEVELS: LevelDef[] = [
         fovDeg: 76,
         leavesFootprints: true,
         waypoints: [
-          { x: 1.5, y: 12.5 },
           { x: 14.5, y: 12.5 },
           { x: 14.5, y: 14.5 },
           { x: 1.5, y: 14.5 },
-        ],
-      },
-      {
-        speed: 2.45,
-        visionDist: 6.9,
-        fovDeg: 74,
-        leavesFootprints: false,
-        waypoints: [
-          { x: 1.5, y: 9.5 },
-          { x: 14.5, y: 9.5 },
+          { x: 1.5, y: 12.5 },
         ],
       },
       {
@@ -373,22 +375,10 @@ export const LEVELS: LevelDef[] = [
         fovDeg: 76,
         leavesFootprints: true,
         waypoints: [
-          { x: 1.5, y: 14.5 },
-          { x: 14.5, y: 14.5 },
           { x: 14.5, y: 12.5 },
           { x: 1.5, y: 12.5 },
-        ],
-      },
-      {
-        speed: 2.55,
-        visionDist: 7.0,
-        fovDeg: 76,
-        leavesFootprints: false,
-        waypoints: [
-          { x: 1.5, y: 8.5 },
-          { x: 14.5, y: 8.5 },
-          { x: 14.5, y: 5.5 },
-          { x: 1.5, y: 5.5 },
+          { x: 1.5, y: 14.5 },
+          { x: 14.5, y: 14.5 },
         ],
       },
       {
